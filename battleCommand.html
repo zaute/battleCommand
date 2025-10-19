@@ -1,0 +1,648 @@
+﻿<!doctype html> 
+<html lang="en"> 
+<head> 
+	<meta charset="UTF-8" />
+	<title>Battle Command</title>
+    <script type="text/javascript" src="js/phaser.min.js"></script>
+    <script type="text/javascript" src="js/enemy.js"></script>
+    <style type="text/css">
+        body {
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+<script type="text/javascript">
+
+    var game = new Phaser.Game(600, 800, Phaser.AUTO, '', { preload: preload, create: create, update: update, render: render });
+
+	function preload() {
+		game.load.image('logo', 'assets/logo.png');
+ 		game.load.image('soldier', 'assets/soldier.png');
+ 		game.load.image('bullet', 'assets/bullet.png');
+ 		game.load.image('enemy', 'assets/enemy.png');
+ 		game.load.image('crosshair', 'assets/crosshair.png');
+ 		game.load.image('bulletGrenade', 'assets/bullet_grenade.png');
+ 		game.load.image('bulletRpg', 'assets/bullet_rpg.png');
+ 		game.load.spritesheet('explosion', 'assets/explosion_sprite.png', 64, 64, 8);
+ 		game.load.image('gunNest', 'assets/gunNest.png');
+ 		game.load.image('gunNestEnemy', 'assets/enemy.png');
+ 		game.load.image('blood', 'assets/blood.png');
+
+        // icons
+ 		game.load.image('move', 'assets/icons/move.png');
+ 		game.load.image('moveSelected', 'assets/icons/move_selected.png');
+ 		game.load.image('rifle', 'assets/icons/rifle.png');
+ 		game.load.image('rifleSelected', 'assets/icons/rifle_selected.png');
+ 		game.load.image('grenade', 'assets/icons/grenade.png');
+ 		game.load.image('grenadeSelected', 'assets/icons/grenade_selected.png');
+ 		game.load.image('rpg', 'assets/icons/rpg.png');
+ 		game.load.image('rpgSelected', 'assets/icons/rpg_selected.png');
+ 		game.load.image('jet', 'assets/icons/jet.png');
+ 		game.load.image('jetSelected', 'assets/icons/jet_selected.png');
+
+ 		game.load.image('earth', 'assets/sand.png');
+// 		game.load.tilemap('map', 'assets/battleCommand.json', null, Phaser.Tilemap.TILED_JSON);
+//    	game.load.image('tiles', 'assets/battleCommand.png', 16, 16);
+	}
+
+	// enemy data
+//	var enemyPositions = [{ x: 50, y: 300 }, { x: 500, y: 900 }, { x: 1150, y: 750 }, { x: 520, y: 1250 }, { x: 530, y: 1240 }, { x: 540, y: 1220 }, { x: 542, y: 1220 }, { x: 544, y: 1220 }, { x: 546, y: 1220 }, { x: 548, y: 1220 }];
+
+	var map, layer;
+	var screenWidth = 600, screenHeight = 800;
+	var mapWidth = 600, mapHeight = 10000;
+
+	var moveIcon, rifleIcon, grenadeIcon, rpgIcon, jetIcon;
+	var iconAction = '';
+
+	var player;
+	var playerSpeed = 90;
+	var playerMoveToX, playerMoveToY;
+	var crosshair;
+
+    //rifle
+	var bullets;
+	var bulletFireRate = 200;
+	var bulletNextFire = 0;
+	var bulletSpeed = 400;
+
+    //grenades
+	var grenades;
+	var grenadeFireRate = 200;
+	var grenadeNextFire = 0;
+	var grenadeSpeed = 200;
+	var grenadesXYArray = [];
+	var grenadesLeft = 20, grenadesLeftText;
+
+	//rpg
+	var rpgs;
+	var rpgFireRate = 1000;
+	var rpgNextFire = 0;
+	var rpgSpeed = 400;
+	var rpgsLeft = 3, rpgsLeftText;
+
+    //airstrike
+	var airstrikeFireRate = 10000;
+	var airstrikeNextFire = 0;
+	var airstrikesLeft = 3, airstrikesLeftText;
+
+    //enemies
+	var enemies;
+	var enemyBullets;
+	var enemyTurn = 0;
+	var enemySpeed = 30;
+	var enemyFireRate = 500;
+	var enemyBulletSpeed = 150;
+	var enemyKillCount = 0;
+
+    //gun nests
+	var gunNests;
+	var gunNestEnemies;
+	var gunNestBullets;
+	var enemyGunNestFireRate = 800;
+    
+    //explosions
+	var explosions;
+
+	var stage; // 1: splash, 2: game, 3: game over
+	var gameOverText;
+	var splashScreenText;
+	var logo;
+	var highScore = 0;
+	var highScoreText = 0;
+	var score, scoreText;
+
+var gunNestPositions = [{ x: 100, y: 9300 }, { x: 175, y: 9400 }, { x: 250, y: 9300 }, { x: 325, y: 9400 }, { x: 400, y: 9300 },
+    { x: 50, y: 8200 }, { x: 150, y: 8200 }, { x: 250, y: 8200 }, { x: 350, y: 8200 }, { x: 450, y: 8200 },
+    { x: 50, y: 8000 }, { x: 150, y: 8000 }, { x: 250, y: 8000 }, { x: 350, y: 8000 }, { x: 450, y: 8000 },
+    { x: 50, y: 7800 }, { x: 150, y: 7800 }, { x: 250, y: 7800 }, { x: 350, y: 7800 }, { x: 450, y: 7800 },
+    { x: 150, y: 6000 }, { x: 250, y: 5900 }, { x: 250, y: 6000 }, { x: 250, y: 6100 }, { x: 350, y: 6000 },
+    { x: 50, y: 2000 }, { x: 150, y: 2000 }, { x: 250, y: 2000 }, { x: 350, y: 2000 }, { x: 450, y: 2000 },
+    { x: 50, y: 1800 }, { x: 150, y: 1800 }, { x: 250, y: 1800 }, { x: 350, y: 1800 }, { x: 450, y: 1800 },
+];
+
+
+	function create() {
+	    //  resize our game world to be a 600 x 10000 square
+   		game.world.setBounds(0, 0, mapWidth, mapHeight);
+
+   		map = game.add.tileSprite(0, 0, mapWidth, mapHeight, 'earth');
+   		map.fixedToCamera = true;
+
+	    // add player	        
+   		player = game.add.sprite(mapWidth/2, mapHeight-100, 'soldier');
+  		player.anchor.set(0.5);
+  		game.physics.enable(player, Phaser.Physics.ARCADE);
+  		player.body.allowRotation = false;
+  		player.body.collideWorldBounds = true;
+
+	    // player bullets
+	    bullets = game.add.group();
+	    bullets.enableBody = true;
+	    bullets.physicsBodyType = Phaser.Physics.ARCADE;
+	    bullets.createMultiple(100, 'bullet');
+	    bullets.setAll('checkWorldBounds', true);
+	    bullets.setAll('outOfBoundsKill', true);
+
+	    // player grenades
+	    grenades = game.add.group();
+	    grenades.enableBody = true;
+	    grenades.physicsBodyType = Phaser.Physics.ARCADE;
+	    grenades.createMultiple(10, 'bulletGrenade');
+	    grenades.setAll('checkWorldBounds', true);
+	    grenades.setAll('outOfBoundsKill', true);
+        // assign id to grenades
+	    var i=0;
+	    grenades.forEach(function(grenade)
+	    {
+            //start = (x1,y1); end (x2, y2)
+	        grenade.id = i;
+	        grenadesXYArray.push({ x1: 0, y1: 0, x2: 0, y2: 0 });
+	        i++;
+	    });
+
+	    //player rpg
+	    rpgs = game.add.group();
+	    rpgs.enableBody = true;
+	    rpgs.physicsBodyType = Phaser.Physics.ARCADE;
+	    rpgs.createMultiple(20, 'bulletRpg');
+	    rpgs.setAll('checkWorldBounds', true);
+	    rpgs.setAll('outOfBoundsKill', true);
+
+	    // explosions
+	    explosions = game.add.group();
+	    explosions.enableBody = true;
+	    explosions.physicsBodyType = Phaser.Physics.ARCADE;
+	    explosions.createMultiple(100, 'explosion');
+	    explosions.setAll('checkWorldBounds', true);
+	    explosions.setAll('outOfBoundsKill', true);
+
+	    // enemies bullet group
+	    enemyBullets = game.add.group();
+	    enemyBullets.enableBody = true;
+	    enemyBullets.physicsBodyType = Phaser.Physics.ARCADE;
+	    enemyBullets.createMultiple(500, 'bullet');	    
+	    enemyBullets.setAll('outOfBoundsKill', true);
+	    enemyBullets.setAll('checkWorldBounds', true);
+
+	    // gun nest bullet group
+	    gunNestBullets = game.add.group();
+	    gunNestBullets.enableBody = true;
+	    gunNestBullets.physicsBodyType = Phaser.Physics.ARCADE;
+	    gunNestBullets.createMultiple(100, 'bullet');	    
+	    gunNestBullets.setAll('outOfBoundsKill', true);
+	    gunNestBullets.setAll('checkWorldBounds', true);
+
+	    // camera control
+ 		game.camera.follow(player, Phaser.Camera.FOLLOW_TOPDOWN);
+ 		game.camera.deadzone.setTo(0, 500, 600, 200);
+
+	    // set splash screen
+	    stage = 1;
+	    var style = { font: "20px Courier New", fill: "#000000", align: "center" };
+    	splashScreenText = game.add.text(game.world.centerX, game.world.centerY+190, 'Press fire to start', style);	
+    	splashScreenText.anchor.set(0.5);
+
+	    // center screen
+	    this.game.scale.pageAlignHorizontally = true;
+		this.game.scale.pageAlignVeritcally = true;
+		this.game.scale.refresh();
+	}
+
+	function init()
+	{
+		createEnemies();
+		createIcons();
+		renderScore();
+	}
+
+	function createIcons()
+	{
+//		iconAction = 'move';
+//		moveIcon = createIcon('moveSelected', screenWidth - 80, screenHeight - 400);
+	    moveIcon = createIcon('move', screenWidth - 80, screenHeight - 400);
+	    rifleIcon = createIcon('rifle', screenWidth - 80, screenHeight - 320);
+	    grenadeIcon = createIcon('grenade', screenWidth - 80, screenHeight - 240);
+	    rpgIcon = createIcon('rpg', screenWidth - 80, screenHeight - 160);
+	    jetIcon = createIcon('jet', screenWidth - 80, screenHeight - 80);
+	}
+
+	function createIcon(iconImage, x, y)
+	{
+	    var icon = game.add.sprite(x, y, iconImage);
+	    icon.scale.set(0.5, 0.5);
+	    icon.fixedToCamera = true;
+	    icon.inputEnabled = true;
+
+	    return icon;
+	}
+
+	function createWeaponCounter()
+	{
+	    var style = { font: "20px Verdana", fill: "#cc0000", align: "left" };
+
+	    if (grenadesLeftText) grenadesLeftText.destroy();
+	    grenadesLeftText = game.add.text(screenWidth - 80, screenHeight - 200, grenadesLeft, style);
+	    grenadesLeftText.fixedToCamera = true;
+
+	    if (rpgsLeftText) rpgsLeftText.destroy();
+	    rpgsLeftText = game.add.text(screenWidth - 80, screenHeight - 120, rpgsLeft, style);
+	    rpgsLeftText.fixedToCamera = true;
+
+	    if (airstrikesLeftText) airstrikesLeftText.destroy();
+	    airstrikesLeftText = game.add.text(screenWidth - 80, screenHeight - 40, airstrikesLeft, style);
+	    airstrikesLeftText.fixedToCamera = true;
+    }
+
+	// global debug variable
+	function update() 
+	{
+
+		if(stage == 1 && splashScreenText)
+		{
+			showSplashScreen();
+		    if (game.input.activePointer.isDown) 
+		    {
+				if(splashScreenText) splashScreenText.destroy();
+				if(logo) logo.kill();
+				player.revive();
+		    	stage = 2;
+		    	init();
+		    }
+
+		}
+		else if(stage == 2)
+		{
+			inGameLogic();
+		}
+		else if(stage == 3) 
+		{
+		    if (game.input.activePointer.isDown) {
+  				game.input.onTap.addOnce(restart,this);
+		    }
+		}
+
+	}
+
+	function showSplashScreen() {
+		if(logo) logo.kill();
+		logo = game.add.sprite(game.world.centerX, 9500, 'logo');
+    	logo.anchor.set(0.5);
+
+		if(splashScreenText) splashScreenText.destroy();
+	    var style = { font: "20px Courier New", fill: "#000000", align: "center" };
+    	splashScreenText = game.add.text(game.world.centerX, 9630, 'Press fire to start', style);	
+    	splashScreenText.anchor.set(0.5);
+	}
+
+
+	function inGameLogic()
+	{
+		// set player speed to default
+//		playerSpeed = 67;
+		bulletFireRate = 100;
+
+		// collision enemy/player
+		game.physics.arcade.overlap(enemies, player, dieSoldierEnemy, null, this);
+		// collision enemy bullet/player
+		game.physics.arcade.overlap(enemyBullets, player, dieSoldierBullet, null, this);
+
+	    // collision bullet/enemy
+		game.physics.arcade.overlap(bullets, enemies, dieEnemy, null, this);
+	    // collision explosion/enemy
+		game.physics.arcade.overlap(explosions, enemies, dieEnemy, null, this);
+	    // collision rpg/enemy
+		game.physics.arcade.overlap(rpgs, enemies, dieEnemyRpg, null, this);
+
+	    // collision player bullet/gun nest
+		game.physics.arcade.overlap(bullets, gunNests, killBullet, null, this);
+	    // collision enemy bullet/gun nest
+		game.physics.arcade.overlap(enemyBullets, gunNests, killBullet, null, this);
+		// collision gun nest bullet/player
+		game.physics.arcade.overlap(gunNestBullets, player, dieSoldierBullet, null, this);
+		// collision gun nest/player
+		game.physics.arcade.overlap(gunNests, player, playerStop, null, this);
+
+
+		// collision enemy in gun nest/player
+		game.physics.arcade.overlap(gunNestEnemies, player, dieSoldierEnemy, null, this);
+	    // collision bullet/enemy in gun nest
+		game.physics.arcade.overlap(bullets, gunNestEnemies, dieEnemy, null, this);
+	    // collision rpg/enemy in gun nest
+		game.physics.arcade.overlap(rpgs, gunNestEnemies, dieEnemyRpg, null, this);
+	    // collision explosion/enemy in gun nest
+		game.physics.arcade.overlap(explosions, gunNestEnemies, dieEnemy, null, this);
+
+		movePlayer();
+		moveEnemies();
+		fireEnemy();
+		checkGrenades();
+
+		map.tilePosition.x = -game.camera.x;
+		map.tilePosition.y = -game.camera.y;
+
+		if (moveIcon.input.pointerDown(game.input.activePointer.id)) {
+		    iconAction = 'move';
+		    createIcons();
+		    moveIcon = createIcon('moveSelected', screenWidth - 80, screenHeight - 400);
+		}
+		else if (rifleIcon.input.pointerDown(game.input.activePointer.id)) {
+		    iconAction = 'rifle';
+		    createIcons();
+		    rifleIcon = createIcon('rifleSelected', screenWidth - 80, screenHeight - 320);
+		}
+		else if (grenadeIcon.input.pointerDown(game.input.activePointer.id)) {
+		    iconAction = 'grenade';
+		    createIcons();
+		    grenadeIcon = createIcon('grenadeSelected', screenWidth - 80, screenHeight - 240);
+        }
+		else if (rpgIcon.input.pointerDown(game.input.activePointer.id)) {
+		    iconAction = 'rpg';
+		    createIcons();
+		    rpgIcon = createIcon('rpgSelected', screenWidth - 80, screenHeight - 160);
+        }
+		else if (jetIcon.input.pointerDown(game.input.activePointer.id)) {
+		    iconAction = 'jet';
+		    createIcons();
+		    jetIcon = createIcon('jetSelected', screenWidth - 80, screenHeight - 80);
+        }
+
+		createWeaponCounter();
+
+		if (game.input.activePointer.isDown && !(game.input.x > screenWidth - 80 && game.input.y > screenHeight -400))
+		{
+		    if(iconAction == 'move')
+		    {
+		        playerMoveToX = game.input.activePointer.x - game.world.x;
+		        playerMoveToY = game.input.activePointer.y - game.world.y;
+		        if (crosshair != null) crosshair.kill();
+		        crosshair = game.add.sprite(playerMoveToX - 10, playerMoveToY - 10, 'crosshair');
+		    }
+		    else if(iconAction == 'rifle')
+		    {
+		        fireBullet();
+		    }
+		    else if (iconAction == 'grenade')
+		    {
+		        fireGrenade(player.x - game.world.x, player.y, game.input.activePointer.x - game.world.x, game.input.activePointer.y - game.world.y);
+            }
+		    else if (iconAction == 'rpg') {
+		        fireRpg();
+		    }
+		    else if (iconAction == 'jet') {
+		        fireAirstrike(game.input.activePointer.x - game.world.x, game.input.activePointer.y - game.world.y);
+		    }
+		}		
+	}
+
+	function gameOver(player, enemy) {
+//		player.kill();
+		enemies.callAll('kill');
+		bullets.callAll('kill');
+		if(scoreText) scoreText.destroy();
+		stage = 3;
+
+		if(gameOverText) gameOverText.destroy();
+	    var style = { font: "120px Courier New", fill: "#ffffff", align: "center" };
+    	gameOverText = game.add.text(game.world.centerX, game.world.centerY-20, 'GAME OVER' , style);
+    	gameOverText.anchor.set(0.5);
+
+    	//save highscore
+    	if(enemyKillCount == highScore) {
+    		localStorage.setItem('highScore', enemyKillCount);
+    	}
+	}
+
+	function restart() {
+		if(gameOverText) gameOverText.destroy();
+		stage = 1;		
+		ememiesKillCount = 0;
+		init();
+	}
+
+	function checkGrenades()
+	{
+	    grenades.forEachAlive(function(grenade)
+	    {
+	        var index = grenade.id;
+	        var x1 = grenadesXYArray[index].x1;
+	        var y1 = grenadesXYArray[index].y1;
+	        var x2 = grenadesXYArray[index].x2;
+	        var y2 = grenadesXYArray[index].y2;
+
+	        if(game.physics.arcade.distanceToXY(grenade, x2, y2)<10)
+	        {
+	            grenade.kill();
+	            var explosion = explosions.getFirstDead();
+	            explosion.reset(x2 - 20, y2 - 20);
+	            explosion.animations.add('boom');
+	            explosion.animations.play('boom', 20, false, true);
+	        }
+	        else
+	        {
+	            var scaleFactor;
+	            var max = ((y1 - y2) / y1)
+	            var tmp = ((y1 - grenade.y) / y1);
+	            var inc = 0.01 + Math.sin(Math.PI * (tmp / max))/2;
+
+	            if (grenade.y > (((y1 - y2) / 2) + y2))
+	            {
+	                scaleFactor = inc;
+	            }
+	            else
+	            {
+	                scaleFactor = inc;
+	            }
+	            grenade.scale.set(scaleFactor, scaleFactor);
+	        }
+	    });
+	}
+
+	function killBullet(bullet, layer)
+	{
+		bullet.kill();
+	}
+
+	function bulletHitRock(sprite)
+	{
+		bullets.forEachAlive(function(bullet)
+		{ 			
+			if(sprite==bullet)
+			{
+				bullet.kill();
+			}
+		});
+		enemyBullets.forEachAlive(function(enemyBullet)
+		{ 			
+			if(sprite==enemyBullet)
+			{
+				enemyBullet.kill();
+			}
+		});
+	}
+
+	function renderScore() {
+		//headers
+	    var styleHeader = { font: "30px Courier New", fill: "#000000", align: "center"};
+	    scoreTextHeader = "SCORE"
+    	highScoreTextHeader = "HIGH SCORE";
+    	game.add.text(game.world.centerX-390, 5, scoreTextHeader, styleHeader);
+    	game.add.text(game.world.centerX-80, 5, "HIGH SCORE", styleHeader);
+
+
+		if(highScoreText) {
+			scoreText.destroy();
+		}
+
+	    var style = { font: "25px Courier New", fill: "#ffffff", align: "center"};
+    	scoreText = game.add.text(game.world.centerX-345, 45, enemyKillCount, style);
+    	scoreText.anchor.set(0.5);
+	    scoreText.fixedToCamera = true;
+
+    	if(enemyKillCount > highScore) {
+    		highScore = enemyKillCount;
+    	}
+		if(highScoreText) {
+			highScoreText.destroy();
+		}
+  		highScoreText = game.add.text(game.world.centerX+10, 45, highScore, style);
+    	highScoreText.anchor.set(0.5);
+	}
+
+	function dieSoldierEnemy(enemy, player)
+	{
+	    killEnemy(enemy);
+	    killSoldier(player);
+	}
+
+	function dieSoldierBullet(enemyBullet, player)
+	{
+		enemyBullet.kill();
+		killSoldier(player);
+	}
+
+	function dieSoldierBullet(gunNestBullet, player)
+	{
+		gunNestBullet.kill();
+		killSoldier(player);
+	}
+
+	function killSoldier(player)
+	{
+		var blood = game.add.sprite(player.x, player.y, 'blood');
+    	blood.scale.set(0.9, 0.9);
+    	blood.anchor.set(0.5);
+
+		player.kill();
+		gameOver();
+	}
+
+	function playerStop(player)
+	{
+//		console.log('stop');
+		player.body.velocity.setTo(0, 0);
+	}
+
+	function movePlayer()
+	{
+	    player.rotation = game.physics.arcade.angleToPointer(player);
+
+	    if (Phaser.Rectangle.contains(player.body, playerMoveToX, playerMoveToY))
+	    {
+	        player.body.velocity.setTo(0, 0);
+	    }
+	    else
+	    {
+	        game.physics.arcade.moveToXY(player, playerMoveToX, playerMoveToY, playerSpeed);
+	    }
+
+	}
+
+	function fireBullet()
+	{
+	    if (game.time.now > bulletNextFire && bullets.countDead() > 0)
+	    {
+	        bulletNextFire = game.time.now + bulletFireRate;
+
+	        //introduce random element
+	        var random = 5*Math.random();
+	        if(random>0)
+	        {
+			    var bullet = bullets.getFirstDead();
+			    var angle = player.angle;
+
+			    bullet.reset(player.x, player.y);
+				bullet.rotation = game.physics.arcade.angleToPointer(bullet);
+
+			    game.physics.arcade.moveToPointer(bullet, bulletSpeed);	        	
+	        }
+	    }
+	}
+
+	function fireGrenade(x1, y1, x2, y2)
+	{
+	    if (game.time.now > grenadeNextFire && grenades.countDead() > 0 && grenadesLeft > 0)
+	    {
+	        grenadeNextFire = game.time.now + grenadeFireRate;
+
+	        var grenade = grenades.getFirstDead();
+	        grenade.reset(player.x, player.y);
+	        grenade.scale.set(0.1, 0.1);
+	        game.physics.arcade.moveToXY(grenade, x2, y2, grenadeSpeed);            
+
+	        grenadesXYArray[grenade.id].x1 = x1;
+	        grenadesXYArray[grenade.id].y1 = y1;
+	        grenadesXYArray[grenade.id].x2 = x2;
+	        grenadesXYArray[grenade.id].y2 = y2;
+
+	        grenadesLeft--;
+        }
+	}
+
+	function fireRpg() {
+	    if (game.time.now > rpgNextFire && rpgs.countDead() > 0 && rpgsLeft > 0)
+	    {
+	        rpgNextFire = game.time.now + rpgFireRate;
+
+	        var rpg = rpgs.getFirstDead();
+	        rpg.reset(player.x, player.y);
+	        rpg.rotation = game.physics.arcade.angleToPointer(rpg);
+
+	        game.physics.arcade.moveToPointer(rpg, rpgSpeed);
+
+	        rpgsLeft--;
+	    }
+	}
+
+	function fireAirstrike(x, y)
+	{
+	    if (game.time.now > airstrikeNextFire && airstrikesLeft > 0)
+	    {
+	        airstrikeNextFire = game.time.now + airstrikeFireRate;
+
+	        for (var i = 0; i < 30; i++)
+	        {
+	            var randX = Math.random() * 400 - 200;
+	            var randY = Math.random() * 200 - 100;
+	            var speed = Math.random() * 30 + 1;
+
+	            var explosion = explosions.getFirstDead();
+	            explosion.reset(x - randX, y - randY);
+	            explosion.animations.add('boom');
+	            explosion.animations.play('boom', speed, false, true);
+	        }
+
+	        airstrikesLeft--;
+	    }
+	}
+
+function render() {
+//	game.debug.bodyInfo(player, 32, 32);
+}
+
+</script>
+
+</body>
+</html>

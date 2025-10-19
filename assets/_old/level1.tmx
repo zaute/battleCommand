@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" width="50" height="50" tilewidth="16" tileheight="16">
+ <tileset firstgid="1" name="canonFodder" tilewidth="16" tileheight="16">
+  <image source="canonFodder.png" width="48" height="16"/>
+ </tileset>
+ <layer name="Tile Layer 1" width="50" height="50">
+  <data encoding="base64" compression="zlib">
+   eJzd1zkSwyAMBVCc3P/OrtIwY7D0F4kUdAn8Z7FeY4xPsl0NW9byryZFnu/UTq3R7Mh4UAvLhzo6uZgOpSlqUaxFp0fpqPA4WqWn8xrKOtimyn2to4vpUO191Ra3J9pflWPnQftlOKL/U58tDEMHB6uepzoiv+9+Z0ENpzgyZ4jjDoxmjjhOeJes5lSnuxNyJ1Gcz878O0fWUrXPsO9OVQa2xe2Y87lqwjZFHQoL6nnKpnhrKC2rTMq3INOyy5BxMCyIgel460FrEhlX6UBqkhm3Wz3QcTusdcb4rPzInGJ9R7XB5Zj7iuZHDGxHtjHOPrcj8i5inH1MRzR7JweSXWVx50YcK48y4y+nwjJ7XN9ZbXHOD4WDOfdZ4yGOGxNUD3I=
+  </data>
+ </layer>
+</map>
